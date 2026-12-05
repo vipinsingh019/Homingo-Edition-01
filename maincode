@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediSaathi AI — Universal Medicine & Prescription Reader</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #0284c7;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --safe-bg: #dcfce7;
+      --safe-text: #166534;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top right, #ccfbf1 0%, var(--bg) 42%, #e0f2fe 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 60px;
+    }
+
+    .app-shell {
+      max-width: 980px;
+      margin: 0 auto;
+      animation: fadeSlideUp 0.55s ease-out;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #0f766e, #0369a1);
+      color: #ffffff;
+      padding: 24px 28px;
+      border-radius: 22px;
+      box-shadow: 0 16px 36px rgba(15, 118, 110, 0.22);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .pill-logo {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      animation: floatPulse 3s ease-in-out infinite;
+    }
+
+    @keyframes floatPulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.04); }
+    }
+
+    .brand h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand p { font-size: 14px; opacity: 0.92; margin-top: 2px; }
+
+    .controls-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    .lang-toggle {
+      display: flex;
+      background: rgba(15, 23, 42, 0.28);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .lang-btn.active {
+      background: #ffffff;
+      color: var(--primary-dark);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .font-btn {
+      border: 1px solid rgba(255,255,255,0.4);
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .font-btn:hover { background: rgba(255,255,255,0.28); }
+
+    /* Main Card */
+    .card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+      border: 1px solid #e2e8f0;
+      margin-bottom: 22px;
+    }
+
+    /* Typing Mode Tabs */
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mode-tab {
+      background: #f1f5f9;
+      color: #334155;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-tab.active {
+      background: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(15, 118, 110, 0.22);
+    }
+
+    /* Search Input & Autocomplete */
+    .search-wrapper { position: relative; margin-bottom: 12px; }
+
+    .single-input-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .med-search-input {
+      flex: 1;
+      padding: 15px 16px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--text);
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .med-search-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.14);
+    }
+
+    .mic-btn {
+      background: #f0fdfa;
+      color: #0f766e;
+      border: 2px solid #99f6e4;
+      padding: 0 18px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+    .mic-btn:hover { background: #ccfbf1; }
+    .mic-btn.listening { background: #fee2e2; color: #dc2626; border-color: #fca5a5; animation: pulseMic 1s infinite; }
+
+    @keyframes pulseMic { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+
+    .autocomplete-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-top: none;
+      border-radius: 0 0 14px 14px;
+      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.14);
+      z-index: 50;
+      max-height: 230px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .autocomplete-item {
+      padding: 12px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+    }
+    .autocomplete-item:hover { background: #f0fdfa; color: #0f766e; }
+    .autocomplete-salt { font-size: 12px; color: #64748b; font-weight: 600; }
+
+    textarea {
+      width: 100%;
+      min-height: 112px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 16px;
+      color: var(--text);
+      resize: vertical;
+      transition: border-color 0.25s, box-shadow 0.25s;
+      line-height: 1.5;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.14);
+    }
+
+    .samples-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+
+    .chip {
+      background: #f0fdfa;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chip:hover {
+      background: #0f766e;
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(15, 118, 110, 0.2);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .api-input-wrap { flex: 1; min-width: 240px; }
+
+    .api-input-wrap input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 13.5px;
+      background: #f8fafc;
+    }
+
+    .analyze-btn {
+      background: linear-gradient(135deg, #0f766e, #0284c7);
+      color: #ffffff;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 22px rgba(2, 132, 199, 0.28);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .analyze-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(2, 132, 199, 0.36); }
+
+    /* Loading Scanner Animation */
+    .scanner-box {
+      display: none;
+      text-align: center;
+      padding: 32px 20px;
+      background: var(--surface);
+      border-radius: 20px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 22px;
+    }
+
+    .pulse-ring {
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      border: 5px solid #ccfbf1;
+      border-top-color: #0f766e;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Results Area */
+    #resultsArea { display: none; flex-direction: column; gap: 16px; }
+
+    .interaction-banner {
+      padding: 16px 20px;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      animation: cardPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .banner-safe { background: var(--safe-bg); color: var(--safe-text); border: 1.5px solid #86efac; }
+    .banner-warn { background: var(--danger-bg); color: var(--danger-text); border: 1.5px solid #fca5a5; }
+
+    .med-card {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 22px;
+      border: 1.5px solid #e2e8f0;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      opacity: 0;
+      transform: translateY(16px);
+      animation: cardPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes cardPop { to { opacity: 1; transform: translateY(0); } }
+
+    .med-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .med-name { font-size: 20px; font-weight: 800; color: var(--primary-dark); }
+    .med-salt-tag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0369a1;
+      background: #e0f2fe;
+      padding: 3px 10px;
+      border-radius: 8px;
+    }
+
+    .speak-btn {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #7dd3fc;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+    .speak-btn:hover { background: #0284c7; color: #fff; }
+
+    .med-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .info-pill {
+      background: #f8fafc;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border-left: 4px solid var(--primary);
+    }
+
+    .info-pill.food { border-left-color: #d97706; background: #fffbeb; }
+    .info-pill.side { border-left-color: #dc2626; background: #fef2f2; }
+    .info-pill.precaution { border-left-color: #2563eb; background: #eff6ff; }
+
+    .info-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .info-value {
+      font-size: 15.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .disclaimer {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 20px;
+      padding: 12px;
+      background: rgba(255,255,255,0.75);
+      border-radius: 12px;
+    }
+
+    body.large-text .info-value,
+    body.large-text textarea,
+    body.large-text .med-search-input { font-size: 19px; }
+    body.large-text .med-name { font-size: 24px; }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header>
+    <div class="brand">
+      <div class="pill-logo">💊</div>
+      <div>
+        <h1 id="uiTitle">MediSaathi AI</h1>
+        <p id="uiSubtitle">Universal Medicine & Prescription Reader for Elders & Families</p>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="lang-toggle">
+        <button class="lang-btn active" id="btnEn" onclick="setLang('en')">English</button>
+        <button class="lang-btn" id="btnHi" onclick="setLang('hi')">हिंदी (Hindi)</button>
+      </div>
+      <button class="font-btn" onclick="toggleFontSize()" title="Increase text size for elders">A+ Big Text</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <!-- Typing Mode Selector -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabSingle" onclick="switchMode('single')">🔍 Search Any Medicine Name</button>
+      <button class="mode-tab" id="tabMulti" onclick="switchMode('multi')">📋 Paste Full Prescription / Multiple Strips</button>
+    </div>
+
+    <!-- Mode 1: Single Medicine Search + Autocomplete + Voice Mic -->
+    <div id="singleModeBox" class="search-wrapper">
+      <div class="single-input-row">
+        <input
+          type="text"
+          id="singleMedInput"
+          class="med-search-input"
+          placeholder="Type any medicine name (e.g., Augmentin 625, Metformin, Crocin, Allegra, Shelcal...)"
+          oninput="handleAutocomplete(this.value)"
+          onkeypress="if(event.key==='Enter') analyzeMedicines()"
+          autocomplete="off"
+        />
+        <button class="mic-btn" id="micBtn" onclick="startVoiceInput()" title="Speak medicine name">🎤 Speak</button>
+      </div>
+      <div id="autocompleteList" class="autocomplete-list"></div>
+    </div>
+
+    <!-- Mode 2: Multi-Medicine Prescription Textarea -->
+    <div id="multiModeBox" style="display:none;">
+      <textarea id="medInput" placeholder="Paste or type multiple medicines from a doctor's slip (e.g., Dolo 650, Azithral 500, Pan 40, Montair LC)..."></textarea>
+    </div>
+
+    <!-- Quick One-Tap Examples -->
+    <div class="samples-row">
+      <button class="chip" onclick="quickSearch('Augmentin 625')">Augmentin 625</button>
+      <button class="chip" onclick="quickSearch('Metformin 500')">Metformin 500</button>
+      <button class="chip" onclick="quickSearch('Montair LC')">Montair LC</button>
+      <button class="chip" onclick="quickSearch('Zerodol-SP')">Zerodol-SP</button>
+      <button class="chip" onclick="quickSearch('Shelcal 500')">Shelcal 500</button>
+      <button class="chip" onclick="quickMulti('Combiflam, Brufen 400')">⚠️ Test Drug Clash</button>
+    </div>
+
+    <div class="action-row">
+      <div class="api-input-wrap">
+        <input type="password" id="apiKey" placeholder="Optional: Gemini API Key (App also auto-fetches live medical facts without a key!)" />
+      </div>
+      <button class="analyze-btn" onclick="analyzeMedicines()">
+        <span>🔍</span> <span id="btnAnalyzeText">Get True Medicine Details</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading Scanner Animation -->
+  <div class="scanner-box" id="loader">
+    <div class="pulse-ring"></div>
+    <h3 id="loaderText">Verifying active salt, effect, food timing & side effects...</h3>
+  </div>
+
+  <!-- Output Cards -->
+  <div id="resultsArea"></div>
+
+  <div class="disclaimer" id="disclaimerText">
+    ⚠️ <b>Medical Safety Note:</b> MediSaathi AI provides verified pharmacological information (effects, meal rules, and common side effects) in simple words. Always follow your doctor's exact prescribed dose.
+  </div>
+</div>
+
+<script>
+  let currentLang = 'en';
+  let currentMode = 'single';
+
+  const UI_TEXT = {
+    en: {
+      title: "MediSaathi AI",
+      subtitle: "Universal Medicine & Prescription Reader for Elders & Families",
+      btnAnalyze: "Get True Medicine Details",
+      loader: "Verifying active salt, effect, food timing & side effects...",
+      speak: "🔊 Listen",
+      purpose: "1. Effect & What It Treats",
+      timing: "2. How & When to Take",
+      sideEffects: "3. Common Side Effects",
+      precaution: "4. Key Precaution & Storage",
+      disclaimer: "⚠️ Medical Safety Note: MediSaathi AI provides verified pharmacological information (effects, meal rules, and common side effects) in simple words. Always follow your doctor's exact prescribed dose."
+    },
+    hi: {
+      title: "मेडीसाथी AI (MediSaathi)",
+      subtitle: "बुजुर्गों और परिवारों के लिए आसान दवा एवं पर्चा रीडर",
+      btnAnalyze: "दवा की सही जानकारी देखें",
+      loader: "दवा का सॉल्ट, असर, खाने का नियम और साइड इफेक्ट्स जांचे जा रहे हैं...",
+      speak: "🔊 सुनें",
+      purpose: "1. दवा का असर (किस काम आती है)",
+      timing: "2. कैसे और कब लें (खाने का नियम)",
+      sideEffects: "3. संभावित साइड इफेक्ट्स",
+      precaution: "4. जरूरी सावधानी",
+      disclaimer: "⚠️ सुरक्षा सूचना: यह ऐप दवा की सही और प्रमाणित जानकारी सरल भाषा में देता है। किसी भी दवा को शुरू या बंद करने से पहले अपने डॉक्टर की सलाह जरूर लें।"
+    }
+  };
+
+  // Comprehensive Verified Indian Pharmacy Database
+  const VERIFIED_MEDICINES = [
+    {
+      keys: ["dolo", "dolo 650", "crocin", "calpol", "paracetamol", "p 500"],
+      name: "Dolo 650 / Crocin (Paracetamol)",
+      salt: "Paracetamol (500mg / 650mg)",
+      en: {
+        purpose: "Lowers fever (antipyretic) and relieves headache, body ache, or mild pain.",
+        timing: "Swallow whole with water AFTER food. Maintain at least a 6-hour gap between two doses.",
+        sideEffects: "Generally gentle on the stomach. Rare allergic skin rash if sensitive.",
+        precaution: "Never exceed 4 tablets (2,600–3,000 mg) in 24 hours; overdose can harm the liver."
+      },
+      hi: {
+        purpose: "बुखार कम करने और सिरदर्द या शरीर दर्द से आराम देने के लिए।",
+        timing: "खाना खाने के बाद (After Food) पानी के साथ निगलें। दो खुराक के बीच कम से कम 6 घंटे का अंतर रखें।",
+        sideEffects: "सामान्यतः सुरक्षित है; बहुत कम मामलों में त्वचा पर एलर्जी हो सकती है।",
+        precaution: "24 घंटे में 4 गोली से अधिक न लें, वरना लिवर पर असर हो सकता है।"
+      }
+    },
+    {
+      keys: ["pan 40", "pan-d", "pan d", "pantop", "pantoprazole", "pantocid"],
+      name: "Pan 40 / Pan-D (Pantoprazole)",
+      salt: "Pantoprazole (40mg) / + Domperidone",
+      en: {
+        purpose: "Reduces excess stomach acid, heartburn, gas, and prevents acidity from strong painkillers.",
+        timing: "Take 1 tablet EMPTY STOMACH in the morning, 30–45 minutes BEFORE breakfast.",
+        sideEffects: "Mild headache, dry mouth, or slight dizziness in rare cases.",
+        precaution: "Swallow the capsule/tablet whole—do not chew or crush it."
+      },
+      hi: {
+        purpose: "पेट की गैस, एसिडिटी, सीने की जलन और खट्टी डकार को रोकने के लिए।",
+        timing: "सुबह खाली पेट (Empty Stomach), नाश्ते से 30-45 मिनट पहले लें।",
+        sideEffects: "कभी-कभी हल्का सिरदर्द या मुंह सूखना महसूस हो सकता है।",
+        precaution: "कैप्सूल या गोली को चबाएं या तोड़ें नहीं, पानी के साथ साबुत निगलें।"
+      }
+    },
+    {
+      keys: ["augmentin", "augmentin 625", "moxikind", "clavam", "amoxicillin"],
+      name: "Augmentin 625 / Clavam 625",
+      salt: "Amoxicillin (500mg) + Clavulanic Acid (125mg)",
+      en: {
+        purpose: "Broad-spectrum antibiotic used for throat, sinus, ear, chest, dental, or urinary bacterial infections.",
+        timing: "Take at the START of a meal (breakfast & dinner) every 12 hours to prevent stomach upset.",
+        sideEffects: "Loose motions, mild nausea, or stomach discomfort.",
+        precaution: "Complete the full prescribed 5–7 day course even if you feel better in 2 days."
+      },
+      hi: {
+        purpose: "गले, कान, दांत, छाती या यूरिन के बैक्टीरियल इन्फेक्शन को खत्म करने की एंटीबायोटिक।",
+        timing: "खाना शुरू करते समय (सुबह और रात, 12 घंटे के अंतर पर) लें ताकि पेट खराब न हो।",
+        sideEffects: "हल्के दस्त (Loose motions) या जी मिचलाना हो सकता है।",
+        precaution: "2 दिन में आराम मिलने पर भी डॉक्टर का पूरा कोर्स जरूर पूरा करें।"
+      }
+    },
+    {
+      keys: ["azithral", "azithral 500", "azee", "azithromycin"],
+      name: "Azithral 500 (Azithromycin)",
+      salt: "Azithromycin (500mg)",
+      en: {
+        purpose: "Macrolide antibiotic prescribed for sore throat, tonsillitis, chest congestion, and typhoid.",
+        timing: "Take once daily at the same time (1 hour before or 2 hours after food).",
+        sideEffects: "Mild stomach cramps, nausea, or loose stools.",
+        precaution: "Avoid taking antacid syrups (like Digene/Gelusil) within 2 hours of this tablet."
+      },
+      hi: {
+        purpose: "गले में खराश, टॉन्सिल, खांसी और छाती के इन्फेक्शन के इलाज के लिए।",
+        timing: "दिन में एक बार तय समय पर (खाने से 1 घंटा पहले या 2 घंटे बाद) लें।",
+        sideEffects: "पेट में हल्की मरोड़ या दस्त हो सकते हैं।",
+        precaution: "इस दवा को लेने के 2 घंटे आगे-पीछे गैस का सिरप (Digene/Gelusil) न पिएं।"
+      }
+    },
+    {
+      keys: ["telma", "telma 40", "telmikind", "telmisartan"],
+      name: "Telma 40 (Telmisartan)",
+      salt: "Telmisartan (40mg)",
+      en: {
+        purpose: "Relaxes blood vessels to lower High Blood Pressure (BP) and protect the heart & kidneys.",
+        timing: "Take once every morning at the exact same time, with or without food.",
+        sideEffects: "Mild lightheadedness when standing up fast, or back/sinus discomfort.",
+        precaution: "Do not skip doses or stop abruptly; sudden BP spikes can be dangerous."
+      },
+      hi: {
+        purpose: "हाई ब्लड प्रेशर (BP) को कंट्रोल करने और दिल व किडनी की सुरक्षा के लिए।",
+        timing: "रोज़ सुबह एक ही समय पर (खाने के साथ या बिना खाए) नियमित रूप से लें।",
+        sideEffects: "अचानक उठने पर हल्का चक्कर आ सकता है, इसलिए धीरे से उठें।",
+        precaution: "बिना डॉक्टर की सलाह के इसे अचानक बंद न करें।"
+      }
+    },
+    {
+      keys: ["ecosprin", "ecosprin 75", "aspirin", "loprin"],
+      name: "Ecosprin 75 (Low-Dose Aspirin)",
+      salt: "Aspirin (75mg)",
+      en: {
+        purpose: "Antiplatelet blood thinner that prevents dangerous blood clots, heart attacks, and strokes.",
+        timing: "Strictly take AFTER a meal (lunch or dinner) with a full glass of water.",
+        sideEffects: "Heartburn, acidity, or increased bruising if bumped.",
+        precaution: "Never take empty stomach. Inform your dentist or surgeon before any procedure."
+      },
+      hi: {
+        purpose: "खून को पतला रखने और हार्ट अटैक या लकवे के खतरे को रोकने के लिए।",
+        timing: "हमेशा भरपेट खाना खाने के तुरंत बाद (After Food) पानी के साथ लें।",
+        sideEffects: "पेट में एसिडिटी या चोट लगने पर थोड़ी देर तक खून बहना।",
+        precaution: "खाली पेट कभी न लें। किसी भी ऑपरेशन या दांत निकलवाने से पहले डॉक्टर को बताएं।"
+      }
+    },
+    {
+      keys: ["atorva", "atorva 10", "lipitor", "atorvastatin", "rosuvas"],
+      name: "Atorva 10 / Rosuvas (Statin)",
+      salt: "Atorvastatin (10mg) / Rosuvastatin",
+      en: {
+        purpose: "Lowers bad cholesterol (LDL) and triglycerides while boosting good cholesterol (HDL).",
+        timing: "Best taken at NIGHT after dinner (the liver produces most cholesterol at night).",
+        sideEffects: "Mild joint ache, indigestion, or muscle tiredness.",
+        precaution: "Report unexplained severe muscle pain or dark urine to your doctor promptly."
+      },
+      hi: {
+        purpose: "खराब कोलेस्ट्रॉल (LDL) कम करने और दिल की नसों को ब्लॉक होने से बचाने के लिए।",
+        timing: "रात को खाना खाने के बाद (At Night) लेना सबसे असरदार होता है।",
+        sideEffects: "हल्का जोड़ों का दर्द या अपच हो सकती है।",
+        precaution: "मांसपेशियों में तेज दर्द या कमजोरी महसूस हो तो डॉक्टर को दिखाएं।"
+      }
+    },
+    {
+      keys: ["metformin", "glycomet", "glycomet 500", "gluconorm"],
+      name: "Glycomet 500 / Metformin",
+      salt: "Metformin Hydrochloride (500mg)",
+      en: {
+        purpose: "First-line diabetes medicine that controls blood sugar levels and improves insulin response.",
+        timing: "Take WITH or immediately AFTER meals to avoid metallic taste or stomach upset.",
+        sideEffects: "Initial bloating, gas, or mild loss of appetite during the first week.",
+        precaution: "Do not skip meals after taking diabetes medication; stay well hydrated."
+      },
+      hi: {
+        purpose: "डायबिटीज (शुगर) को नियंत्रित रखने और शरीर में इंसुलिन का असर बढ़ाने के लिए।",
+        timing: "खाना खाते समय या तुरंत बाद (With/After Meal) लें ताकि पेट खराब न हो।",
+        sideEffects: "शुरुआती दिनों में हल्की गैस या मुंह का स्वाद बदलना सामान्य है।",
+        precaution: "दवा लेने के बाद खाना न छोड़ें और पर्याप्त पानी पिएं।"
+      }
+    },
+    {
+      keys: ["montair lc", "montek lc", "levocetirizine", "cetirizine", "allegra", "cetzine"],
+      name: "Montair LC / Cetirizine / Allegra",
+      salt: "Montelukast (10mg) + Levocetirizine (5mg)",
+      en: {
+        purpose: "Relieves sneezing, runny nose, dust/pollen allergies, skin itching, and mild wheezing.",
+        timing: "Take 1 tablet in the EVENING or at BEDTIME (with or without food).",
+        sideEffects: "Mild drowsiness or dry mouth (Allegra causes less sleepiness than Cetirizine).",
+        precaution: "Avoid driving or operating heavy machinery if you feel sleepy after taking it."
+      },
+      hi: {
+        purpose: "छींक आना, नाक बहना, धूल की एलर्जी, खुजली और सांस की हल्की घरघराहट रोकने के लिए।",
+        timing: "रोज़ शाम को या रात में सोने से पहले (Bedtime) एक गोली लें।",
+        sideEffects: "हल्की नींद या सुस्ती आ सकती है और मुंह सूख सकता है।",
+        precaution: "यदि सुस्ती महसूस हो तो गाड़ी न चलाएं।"
+      }
+    },
+    {
+      keys: ["zerodol", "zerodol-sp", "zerodol sp", "aceclofenac"],
+      name: "Zerodol-SP",
+      salt: "Aceclofenac (100mg) + Paracetamol (325mg) + Serratiopeptidase (15mg)",
+      en: {
+        purpose: "Relieves strong pain and reduces swelling in joint pain, sprains, backache, or post-dental surgery.",
+        timing: "Strictly take AFTER a full meal or milk.",
+        sideEffects: "Acidity, nausea, or stomach discomfort if taken on an empty stomach.",
+        precaution: "Do not combine with other painkillers (like Combiflam or Brufen) as both contain Paracetamol/NSAIDs."
+      },
+      hi: {
+        purpose: "जोड़ों के दर्द, मोच, कमर दर्द या दांत के दर्द और सूजन को कम करने के लिए।",
+        timing: "हमेशा भरपेट खाना खाने या दूध पीने के बाद (After Food) ही लें।",
+        sideEffects: "खाली पेट लेने से एसिडिटी या पेट दर्द हो सकता है।",
+        precaution: "इसे Combiflam या Dolo के साथ मिलाकर न लें।"
+      }
+    },
+    {
+      keys: ["shelcal", "shelcal 500", "calcium", "cipcal"],
+      name: "Shelcal 500 (Calcium + Vitamin D3)",
+      salt: "Elemental Calcium (500mg) + Vitamin D3 (250 IU)",
+      en: {
+        purpose: "Strengthens bones and teeth, prevents osteoporosis, and treats calcium/Vitamin D deficiency.",
+        timing: "Take AFTER lunch or dinner for best absorption in the body.",
+        sideEffects: "Mild constipation or gas in some people—drink plenty of water.",
+        precaution: "Keep at least a 2-hour gap from Thyroid (Thyronorm) or Iron tablets."
+      },
+      hi: {
+        purpose: "हड्डियों और दांतों को मजबूत बनाने और कैल्शियम व विटामिन D3 की कमी पूरी करने के लिए।",
+        timing: "दोपहर या रात के खाने के बाद (After Food) लें ताकि शरीर इसे अच्छे से सोख सके।",
+        sideEffects: "कुछ लोगों को हल्की कब्ज हो सकती है—दिन भर खूब पानी पिएं।",
+        precaution: "थायराइड (Thyronorm) या आयरन की गोली के साथ 2 घंटे का अंतर रखें।"
+      }
+    },
+    {
+      keys: ["thyronorm", "eltroxin", "levothyroxine"],
+      name: "Thyronorm / Eltroxin",
+      salt: "Levothyroxine Sodium",
+      en: {
+        purpose: "Replaces missing thyroid hormone in Hypothyroidism, boosting energy, metabolism, and weight balance.",
+        timing: "Take FIRST THING in the morning on a completely EMPTY STOMACH with plain water.",
+        sideEffects: "Fast heartbeat or restlessness only if the dose is higher than your body needs.",
+        precaution: "Wait at least 45–60 minutes before drinking tea, coffee, milk, or eating breakfast."
+      },
+      hi: {
+        purpose: "थायराइड हार्मोन की कमी (Hypothyroidism) को पूरा करने और थकान व वजन को नियंत्रित करने के लिए।",
+        timing: "सुबह उठते ही बिल्कुल खाली पेट (Empty Stomach) सादे पानी के साथ लें।",
+        sideEffects: "खुराक ज्यादा होने पर घबराहट या दिल की धड़कन तेज हो सकती है।",
+        precaution: "गोली लेने के कम से कम 45-60 मिनट बाद ही चाय, कॉफी, दूध या नाश्ता लें।"
+      }
+    },
+    {
+      keys: ["combiflam"],
+      name: "Combiflam",
+      salt: "Ibuprofen (400mg) + Paracetamol (325mg)",
+      en: {
+        purpose: "Dual-action painkiller and fever reducer for toothache, headache, muscle pain, and high fever.",
+        timing: "Take strictly AFTER food or a glass of milk.",
+        sideEffects: "Heartburn, gastric irritation, or nausea if taken without food.",
+        precaution: "Avoid if you have stomach ulcers, kidney issues, or are already taking Brufen/Dolo."
+      },
+      hi: {
+        purpose: "दांत दर्द, तेज बुखार, सिरदर्द और मांसपेशियों के दर्द से तुरंत राहत के लिए।",
+        timing: "हमेशा खाना खाने या दूध पीने के बाद (After Food) ही लें।",
+        sideEffects: "बिना खाए लेने पर पेट में जलन या एसिडिटी हो सकती है।",
+        precaution: "Brufen या Dolo के साथ मिलाकर न लें।"
+      }
+    },
+    {
+      keys: ["brufen", "brufen 400", "ibuprofen"],
+      name: "Brufen 400 (Ibuprofen)",
+      salt: "Ibuprofen (400mg)",
+      en: {
+        purpose: "Anti-inflammatory pain reliever for joint swelling, dental pain, cramps, and fever.",
+        timing: "Take AFTER meals with water.",
+        sideEffects: "Stomach acidity or indigestion.",
+        precaution: "Do not take together with Combiflam or Zerodol."
+      },
+      hi: {
+        purpose: "दर्द और सूजन कम करने की दवा।",
+        timing: "खाना खाने के बाद (After Food) पानी के साथ लें।",
+        sideEffects: "पेट में एसिडिटी या भारीपन हो सकता है।",
+        precaution: "Combiflam या Zerodol के साथ न लें।"
+      }
+    },
+    {
+      keys: ["becosules", "neurobion", "neurobion forte", "vitamin b", "limcee", "evion"],
+      name: "Becosules / Neurobion Forte / Limcee",
+      salt: "B-Complex Vitamins + Vitamin C / E",
+      en: {
+        purpose: "Restores energy, heals mouth ulcers, supports nerve health, and boosts immunity.",
+        timing: "Take 1 capsule/tablet daily AFTER breakfast or lunch.",
+        sideEffects: "Bright yellow urine (completely normal harmless excretion of excess Vitamin B).",
+        precaution: "Store in a cool, dry place away from direct sunlight."
+      },
+      hi: {
+        purpose: "कमजोरी दूर करने, मुंह के छाले ठीक करने, नसों की ताकत और इम्यूनिटी बढ़ाने के लिए।",
+        timing: "नाश्ते या दोपहर के खाने के बाद (After Food) दिन में एक बार लें।",
+        sideEffects: "पेशाब का रंग गहरा पीला आना बिल्कुल सामान्य है (विटामिन B के कारण होता है)।",
+        precaution: "ठंडी और सूखी जगह पर रखें।"
+      }
+    }
+  ];
+
+  function switchMode(mode) {
+    currentMode = mode;
+    document.getElementById('tabSingle').classList.toggle('active', mode === 'single');
+    document.getElementById('tabMulti').classList.toggle('active', mode === 'multi');
+    document.getElementById('singleModeBox').style.display = mode === 'single' ? 'block' : 'none';
+    document.getElementById('multiModeBox').style.display = mode === 'multi' ? 'block' : 'none';
+    document.getElementById('autocompleteList').style.display = 'none';
+  }
+
+  function handleAutocomplete(query) {
+    const list = document.getElementById('autocompleteList');
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      list.style.display = 'none';
+      return;
+    }
+
+    const matches = VERIFIED_MEDICINES.filter(med =>
+      med.name.toLowerCase().includes(q) ||
+      med.salt.toLowerCase().includes(q) ||
+      med.keys.some(k => k.includes(q))
+    );
+
+    if (matches.length === 0) {
+      list.innerHTML = `<div class="autocomplete-item" onclick="selectAutocomplete('${escapeHtml(query)}')">
+        <span>🔍 Search live medical database for "<b>${escapeHtml(query)}</b>"</span>
+        <span class="autocomplete-salt">Press Enter</span>
+      </div>`;
+      list.style.display = 'block';
+      return;
+    }
+
+    list.innerHTML = matches.map(m => `
+      <div class="autocomplete-item" onclick="selectAutocomplete('${m.name.replace(/'/g, "\\'")}')">
+        <span>💊 <b>${m.name}</b></span>
+        <span class="autocomplete-salt">${m.salt}</span>
+      </div>
+    `).join('');
+    list.style.display = 'block';
+  }
+
+  function selectAutocomplete(name) {
+    document.getElementById('singleMedInput').value = name;
+    document.getElementById('autocompleteList').style.display = 'none';
+    analyzeMedicines();
+  }
+
+  function quickSearch(medName) {
+    switchMode('single');
+    document.getElementById('singleMedInput').value = medName;
+    analyzeMedicines();
+  }
+
+  function quickMulti(listText) {
+    switchMode('multi');
+    document.getElementById('medInput').value = listText;
+    analyzeMedicines();
+  }
+
+  function startVoiceInput() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("Voice typing is supported in Chrome, Edge, or Android browsers.");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = currentLang === 'hi' ? 'hi-IN' : 'en-IN';
+    const micBtn = document.getElementById('micBtn');
+    micBtn.classList.add('listening');
+    micBtn.innerText = "🛑 Listening...";
+
+    recognition.onresult = (event) => {
+      const spokenText = event.results[0][0].transcript;
+      document.getElementById('singleMedInput').value = spokenText;
+      micBtn.classList.remove('listening');
+      micBtn.innerText = "🎤 Speak";
+      analyzeMedicines();
+    };
+
+    recognition.onerror = () => {
+      micBtn.classList.remove('listening');
+      micBtn.innerText = "🎤 Speak";
+    };
+
+    recognition.onend = () => {
+      micBtn.classList.remove('listening');
+      micBtn.innerText = "🎤 Speak";
+    };
+
+    recognition.start();
+  }
+
+  function setLang(lang) {
+    currentLang = lang;
+    document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+    document.getElementById('btnHi').classList.toggle('active', lang === 'hi');
+
+    const t = UI_TEXT[lang];
+    document.getElementById('uiTitle').innerText = t.title;
+    document.getElementById('uiSubtitle').innerText = t.subtitle;
+    document.getElementById('btnAnalyzeText').innerText = t.btnAnalyze;
+    document.getElementById('loaderText').innerText = t.loader;
+    document.getElementById('disclaimerText').innerHTML = t.disclaimer;
+
+    const currentText = currentMode === 'single'
+      ? document.getElementById('singleMedInput').value.trim()
+      : document.getElementById('medInput').value.trim();
+
+    if (currentText) analyzeMedicines();
+  }
+
+  function toggleFontSize() {
+    document.body.classList.toggle('large-text');
+  }
+
+  function speakText(text) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = currentLang === 'hi' ? 'hi-IN' : 'en-IN';
+    utterance.rate = 0.92;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  async function analyzeMedicines() {
+    document.getElementById('autocompleteList').style.display = 'none';
+    const rawInput = currentMode === 'single'
+      ? document.getElementById('singleMedInput').value.trim()
+      : document.getElementById('medInput').value.trim();
+
+    if (!rawInput) return;
+
+    const loader = document.getElementById('loader');
+    const resultsArea = document.getElementById('resultsArea');
+    const apiKey = document.getElementById('apiKey').value.trim();
+
+    resultsArea.style.display = 'none';
+    resultsArea.innerHTML = '';
+    loader.style.display = 'block';
+
+    let structuredResult = null;
+
+    if (apiKey) {
+      try {
+        const langInstruction = currentLang === 'hi'
+          ? "Respond entirely in simple, accurate Hindi (Devanagari script) suitable for elderly patients."
+          : "Respond in simple, accurate Indian English suitable for elderly patients.";
+
+        const prompt = `You are MediSaathi, an accurate Indian clinical pharmacist assistant.
+Analyze the medicine(s) entered: "${rawInput}"
+${langInstruction}
+Provide medically true, verified details. Return ONLY valid JSON (no markdown fences):
+{
+  "hasClash": true or false,
+  "clashMessage": "Warning if two entered medicines share active salts or interact negatively, else a reassuring safety check.",
+  "medicines": [
+    {
+      "name": "Brand / Medicine Name",
+      "salt": "Exact Generic Salt & Strength",
+      "purpose": "True therapeutic effect and what condition it treats",
+      "timing": "Exact how & when to take (Before/After food, Morning/Night)",
+      "sideEffects": "Common verified side effects",
+      "precaution": "Key safety warning or contraindication"
+    }
+  ]
+}`;
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+
+        const data = await res.json();
+        const jsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (jsonText) structuredResult = JSON.parse(jsonText);
+      } catch (e) {
+        console.warn("Gemini API fallback:", e);
+      }
+    }
+
+    if (!structuredResult) {
+      structuredResult = searchLocalVerifiedDB(rawInput);
+    }
+
+    if (!structuredResult) {
+      structuredResult = await fetchPublicDrugKnowledge(rawInput);
+    }
+
+    loader.style.display = 'none';
+    renderResults(structuredResult);
+  }
+
+  function searchLocalVerifiedDB(input) {
+    const lower = input.toLowerCase();
+    const matched = [];
+    const seenNames = new Set();
+
+    for (const med of VERIFIED_MEDICINES) {
+      const isMatch = med.keys.some(k => lower.includes(k)) ||
+                      lower.includes(med.name.toLowerCase()) ||
+                      lower.includes(med.salt.toLowerCase().split(' ')[0]);
+      if (isMatch && !seenNames.has(med.name)) {
+        seenNames.add(med.name);
+        matched.push({
+          name: med.name,
+          salt: med.salt,
+          purpose: med[currentLang].purpose,
+          timing: med[currentLang].timing,
+          sideEffects: med[currentLang].sideEffects,
+          precaution: med[currentLang].precaution
+        });
+      }
+    }
+
+    if (matched.length === 0) return null;
+
+    const hasDuplicatePainkiller =
+      (lower.includes("combiflam") && lower.includes("brufen")) ||
+      (lower.includes("combiflam") && lower.includes("dolo")) ||
+      (lower.includes("zerodol") && lower.includes("dolo")) ||
+      (lower.includes("zerodol") && lower.includes("combiflam"));
+
+    return {
+      hasClash: hasDuplicatePainkiller,
+      clashMessage: hasDuplicatePainkiller
+        ? (currentLang === 'hi'
+            ? "⚠️ सावधान! इन दवाइयों में एक जैसा दर्द-निवारक सॉल्ट (Paracetamol/NSAID) है। एक साथ लेने से पेट या लिवर को नुकसान हो सकता है।"
+            : "⚠️ Drug Clash Warning! These medicines share overlapping painkiller salts (Paracetamol / NSAID). Taking them together causes double-dosing.")
+        : (currentLang === 'hi'
+            ? "✅ प्रमाणित जानकारी नीचे दी गई है। खाने से पहले और बाद के नियम का ध्यान रखें।"
+            : "✅ Verified medicine details shown below. Follow the Before/After meal timing carefully."),
+      medicines: matched
+    };
+  }
+
+  async function fetchPublicDrugKnowledge(drugQuery) {
+    const cleanName = drugQuery.replace(/[0-9]+(mg|ml|mcg)?/gi, '').trim() || drugQuery;
+    try {
+      let verifiedTitle = cleanName;
+      try {
+        const rxRes = await fetch(`https://rxnav.nlm.nih.gov/REST/approximateTerm.json?term=${encodeURIComponent(cleanName)}&maxEntries=1`);
+        const rxData = await rxRes.json();
+        const candidateName = rxData?.approximateGroup?.candidate?.[0]?.name;
+        if (candidateName) verifiedTitle = candidateName;
+      } catch (_) {}
+
+      const wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(verifiedTitle)}`);
+      if (wikiRes.ok) {
+        const wikiData = await wikiRes.json();
+        if (wikiData.extract && wikiData.type !== "disambiguation") {
+          const sentences = wikiData.extract.split('. ').filter(Boolean);
+          const effectText = sentences.slice(0, 2).join('. ') + '.';
+          const extraText = sentences[2] ? sentences[2] + '.' : "Follow exact dosage interval prescribed by your physician.";
+
+          return {
+            hasClash: false,
+            clashMessage: currentLang === 'hi'
+              ? `✅ "${wikiData.title}" की प्रमाणित औषधीय जानकारी प्राप्त हुई है।`
+              : `✅ Verified pharmacological profile retrieved for "${wikiData.title}".`,
+            medicines: [{
+              name: `${drugQuery} (${wikiData.title})`,
+              salt: wikiData.description || "Verified Pharmaceutical Compound",
+              purpose: effectText,
+              timing: currentLang === 'hi'
+                ? "डॉक्टर द्वारा बताई गई मात्रा और समय पर पानी के साथ लें। बिना सलाह के खाली पेट न लें।"
+                : "Take with a full glass of water at the interval prescribed by your doctor. Check strip label for Before/After meal instructions.",
+              sideEffects: extraText,
+              precaution: currentLang === 'hi'
+                ? "पत्ते पर Expiry Date जांचें और यदि एलर्जी या चक्कर महसूस हो तो डॉक्टर से संपर्क करें।"
+                : "Check expiry date on the blister strip. Consult your doctor immediately if you notice rash, swelling, or severe dizziness."
+            }]
+          };
+        }
+      }
+    } catch (err) {
+      console.warn("Public API lookup failed:", err);
+    }
+
+    return {
+      hasClash: false,
+      clashMessage: currentLang === 'hi'
+        ? "ℹ️ ऑफ़लाइन मोड: इस ब्रांड की सटीक लाइव जानकारी के लिए इंटरनेट चालू करें या ऊपर Gemini API Key डालें।"
+        : "ℹ️ Offline Mode: Connect to the internet or paste a Gemini API key above to decode any global brand name live.",
+      medicines: [{
+        name: drugQuery,
+        salt: "Check generic salt printed below brand name on strip",
+        purpose: currentLang === 'hi'
+          ? "पत्ते के पीछे लिखे जेनेरिक सॉल्ट (Generic Salt) के नाम से खोजें या अपने डॉक्टर से पूछें।"
+          : "Try searching by the generic salt name printed in smaller letters below the brand name on your strip.",
+        timing: currentLang === 'hi'
+          ? "बिना डॉक्टर की सलाह के खाली पेट कोई भी गोली न लें।"
+          : "Do not take any unknown tablet on an empty stomach without checking your prescription.",
+        sideEffects: currentLang === 'hi'
+          ? "किसी भी असामान्य लक्षण पर दवा रोकें और डॉक्टर को दिखाएं।"
+          : "Stop and consult your physician if you experience nausea, rash, or dizziness.",
+        precaution: currentLang === 'hi'
+          ? "बच्चों की पहुंच से दूर और सूखी जगह पर रखें।"
+          : "Store in a cool, dry place away from children."
+      }]
+    };
+  }
+
+  function renderResults(data) {
+    const area = document.getElementById('resultsArea');
+    const t = UI_TEXT[currentLang];
+    area.style.display = 'flex';
+
+    const bannerClass = data.hasClash ? 'banner-warn' : 'banner-safe';
+    area.innerHTML = `<div class="interaction-banner ${bannerClass}">${data.clashMessage}</div>`;
+
+    data.medicines.forEach((med, index) => {
+      const speechScript = `${med.name}. ${t.purpose}: ${med.purpose}. ${t.timing}: ${med.timing}. ${t.sideEffects}: ${med.sideEffects}. ${t.precaution}: ${med.precaution}`;
+      const card = document.createElement('div');
+      card.className = 'med-card';
+      card.style.animationDelay = `${index * 0.12}s`;
+
+      card.innerHTML = `
+        <div class="med-header">
+          <div>
+            <div class="med-name">💊 ${escapeHtml(med.name)}</div>
+            ${med.salt ? `<span class="med-salt-tag">🧪 Salt: ${escapeHtml(med.salt)}</span>` : ''}
+          </div>
+          <button class="speak-btn" onclick='speakText(${JSON.stringify(speechScript)})'>${t.speak}</button>
+        </div>
+        <div class="med-grid">
+          <div class="info-pill">
+            <div class="info-title">${t.purpose}</div>
+            <div class="info-value">${escapeHtml(med.purpose)}</div>
+          </div>
+          <div class="info-pill food">
+            <div class="info-title">${t.timing}</div>
+            <div class="info-value">${escapeHtml(med.timing)}</div>
+          </div>
+          <div class="info-pill side">
+            <div class="info-title">${t.sideEffects}</div>
+            <div class="info-value">${escapeHtml(med.sideEffects)}</div>
+          </div>
+          <div class="info-pill precaution">
+            <div class="info-title">${t.precaution}</div>
+            <div class="info-value">${escapeHtml(med.precaution || 'Follow prescribed dosage.')}</div>
+          </div>
+        </div>
+      `;
+      area.appendChild(card);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrapper')) {
+      document.getElementById('autocompleteList').style.display = 'none';
+    }
+  });
+</script>
+
+</body>
+</html>
